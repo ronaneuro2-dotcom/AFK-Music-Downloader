@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>AFK Music Downloader</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <header class="app-header">
+      <span class="logo-mark">AFK</span>
+      <div class="header-titles">
+        <h1>Music Downloader <span class="version-badge">v1.3</span></h1>
+        <p class="header-subtitle">Audio &amp; video downloader · YouTube, Instagram, TikTok &amp; more</p>
+      </div>
+      <div class="header-actions">
+        <button id="historyBtn" class="icon-btn" title="Download history">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        </button>
+        <button id="helpBtn" class="icon-btn" title="How to use">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r="0.5" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button id="infoBtn" class="icon-btn" title="About this app">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tab-bar">
+      <button id="tabDownloadBtn" class="tab-btn active">Download</button>
+      <button id="tabRecordBtn" class="tab-btn">Record System Audio</button>
+    </nav>
+
+    <div id="binaryWarning" class="banner banner-warning hidden">
+      <div class="banner-text">
+        <strong id="binaryWarningTitle">Missing requirement</strong>
+        <p id="binaryWarningBody">Checking for yt-dlp and ffmpeg…</p>
+      </div>
+      <div class="banner-actions">
+        <button id="copyInstallCmd" class="btn btn-ghost">Copy install command</button>
+        <button id="recheckBinaries" class="btn btn-ghost">Re-check</button>
+      </div>
+    </div>
+
+    <!-- ======== DOWNLOAD VIEW ======== -->
+    <main id="downloadView" class="app-body">
+
+      <section class="card">
+        <label class="card-label" for="urlInput">Links</label>
+        <div id="dropzone" class="dropzone">
+          <textarea id="urlInput" spellcheck="false"
+            placeholder="Paste links here, one per line — YouTube, Instagram, TikTok, X/Twitter, SoundCloud &amp; most other sites work&#10;&#10;...or drag a .txt file anywhere into this box&#10;&#10;Can't download from a site? Try the Record System Audio tab instead."></textarea>
+        </div>
+        <div class="row-between">
+          <button id="selectTxtBtn" class="btn btn-secondary">Select TXT File…</button>
+          <span id="urlCount" class="muted">0 links found</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <label class="card-label">Download Type</label>
+        <div class="radio-group">
+          <label class="radio-pill"><input type="radio" name="mode" value="audio" checked /><span>🎵 Audio</span></label>
+          <label class="radio-pill"><input type="radio" name="mode" value="video" /><span>🎬 Video</span></label>
+          <label class="radio-pill"><input type="radio" name="mode" value="both" /><span>🎵+🎬 Both</span></label>
+        </div>
+      </section>
+
+      <!-- Format & Quality — adapts based on mode -->
+      <section class="card" id="settingsCard">
+
+        <!-- AUDIO section (shown in audio + both modes) -->
+        <div id="audioSettingsGroup" class="settings-group">
+          <div class="two-col">
+            <div class="col">
+              <label class="card-label">Audio Format</label>
+              <div class="radio-group">
+                <label class="radio-pill"><input type="radio" name="format-audio" value="mp3" checked /><span>MP3</span></label>
+                <label class="radio-pill"><input type="radio" name="format-audio" value="m4a" /><span>M4A</span></label>
+                <label class="radio-pill"><input type="radio" name="format-audio" value="flac" /><span>FLAC</span></label>
+              </div>
+            </div>
+            <div class="col" id="audioQualityCol">
+              <label class="card-label">Audio Quality</label>
+              <div class="radio-group" id="audioQualityGroup">
+                <label class="radio-pill"><input type="radio" name="quality-audio" value="128" /><span>128 kbps</span></label>
+                <label class="radio-pill"><input type="radio" name="quality-audio" value="192" /><span>192 kbps</span></label>
+                <label class="radio-pill"><input type="radio" name="quality-audio" value="320" checked /><span>320 kbps</span></label>
+              </div>
+              <p id="flacNote" class="muted flac-note hidden">FLAC is lossless — no quality setting needed.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider between audio and video (both mode only) -->
+        <div id="settingsDivider" class="settings-divider hidden"></div>
+
+        <!-- VIDEO section (shown in video + both modes) -->
+        <div id="videoSettingsGroup" class="settings-group hidden">
+          <div class="two-col">
+            <div class="col">
+              <label class="card-label">Video Format</label>
+              <div class="radio-group">
+                <label class="radio-pill"><input type="radio" name="format-video" value="mp4" checked /><span>MP4</span></label>
+                <label class="radio-pill"><input type="radio" name="format-video" value="mkv" /><span>MKV</span></label>
+                <label class="radio-pill"><input type="radio" name="format-video" value="webm" /><span>WEBM</span></label>
+              </div>
+            </div>
+            <div class="col">
+              <label class="card-label">Resolution</label>
+              <div class="radio-group">
+                <label class="radio-pill"><input type="radio" name="resolution" value="360" /><span>360p</span></label>
+                <label class="radio-pill"><input type="radio" name="resolution" value="480" /><span>480p</span></label>
+                <label class="radio-pill"><input type="radio" name="resolution" value="720" /><span>720p</span></label>
+                <label class="radio-pill"><input type="radio" name="resolution" value="1080" checked /><span>1080p</span></label>
+                <label class="radio-pill"><input type="radio" name="resolution" value="best" /><span>Best</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <section class="card two-col">
+        <div class="col">
+          <label class="card-label">Extras</label>
+          <label class="checkbox-row"><input type="checkbox" id="embedThumbnail" checked /><span>Embed thumbnail</span></label>
+          <label class="checkbox-row"><input type="checkbox" id="embedMetadata" checked /><span>Embed metadata</span></label>
+        </div>
+        <div class="col">
+          <label class="card-label">Output Folder</label>
+          <button id="chooseFolderBtn" class="btn btn-secondary full-width">Choose Folder…</button>
+          <p id="outputFolderPath" class="muted path-text">No folder selected</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="progress-header">
+          <label class="card-label">Progress</label>
+          <div class="progress-right">
+            <span id="stopwatch" class="stopwatch muted">00:00</span>
+            <span id="progressPercent" class="muted">0%</span>
+          </div>
+        </div>
+        <div class="progress-track"><div id="progressBarFill" class="progress-fill"></div></div>
+        <p id="statusText" class="muted status-text">Idle</p>
+        <label class="card-label log-label">Log</label>
+        <pre id="logBox" class="log-box"></pre>
+      </section>
+
+      <footer class="app-footer">
+        <button id="stopBtn" class="btn btn-ghost" disabled>Stop</button>
+        <button id="downloadBtn" class="btn btn-primary">Download</button>
+      </footer>
+    </main>
+
+    <!-- ======== RECORD VIEW ======== -->
+    <main id="recordView" class="app-body hidden">
+
+      <section class="card">
+        <label class="card-label">What this does</label>
+        <p class="muted record-intro">Captures whatever audio is currently playing on your Mac — useful when a site won't let you download directly. Records clean digital audio (not your mic) so there's no room noise. Use it for content you have the right to record: meetings, calls, webinars, streams, etc.</p>
+      </section>
+
+      <div id="blackholeWarning" class="banner banner-warning hidden">
+        <div class="banner-text">
+          <strong>BlackHole not detected</strong>
+          <p>You need the free BlackHole virtual audio driver. Click Setup Guide to install it.</p>
+        </div>
+        <div class="banner-actions">
+          <button id="openSetupGuideBtn" class="btn btn-ghost">Setup Guide</button>
+          <button id="rescanDevicesBtn" class="btn btn-ghost">Re-scan</button>
+        </div>
+      </div>
+
+      <section class="card two-col">
+        <div class="col">
+          <label class="card-label" for="audioDeviceSelect">Audio Input Device</label>
+          <select id="audioDeviceSelect"></select>
+          <p class="muted path-text"><button id="openSetupGuideBtnInline" class="link-btn">Setup guide — how to install BlackHole</button></p>
+        </div>
+        <div class="col">
+          <label class="card-label">Recordings Folder</label>
+          <button id="chooseRecordingsFolderBtn" class="btn btn-secondary full-width">Choose Folder…</button>
+          <p id="recordingsFolderPath" class="muted path-text">No folder selected</p>
+        </div>
+      </section>
+
+      <section class="card two-col">
+        <div class="col">
+          <label class="checkbox-row"><input type="checkbox" id="recordAutoConvert" checked /><span>Auto-convert after recording</span></label>
+          <div id="recordFormatGroup" class="radio-group" style="margin-top:8px">
+            <label class="radio-pill"><input type="radio" name="record-format" value="mp3" checked /><span>MP3</span></label>
+            <label class="radio-pill"><input type="radio" name="record-format" value="aac" /><span>AAC</span></label>
+            <label class="radio-pill"><input type="radio" name="record-format" value="flac" /><span>FLAC</span></label>
+          </div>
+          <div id="recordQualityGroup" class="radio-group" style="margin-top:8px">
+            <label class="radio-pill"><input type="radio" name="record-quality" value="128" /><span>128 kbps</span></label>
+            <label class="radio-pill"><input type="radio" name="record-quality" value="192" /><span>192 kbps</span></label>
+            <label class="radio-pill"><input type="radio" name="record-quality" value="320" checked /><span>320 kbps</span></label>
+          </div>
+        </div>
+        <div class="col">
+          <label class="card-label">Master File</label>
+          <p class="muted">Always saved as 24-bit / 48 kHz WAV first, then converted.</p>
+          <label class="checkbox-row"><input type="checkbox" id="recordKeepWav" checked /><span>Keep original WAV</span></label>
+        </div>
+      </section>
+
+      <section class="card record-status-card">
+        <div class="record-indicator">
+          <span id="recordDot" class="record-dot"></span>
+          <span id="recordStatusText" class="muted">Idle</span>
+        </div>
+        <div id="recordTimer" class="record-timer">00:00:00</div>
+        <p id="recordFileSize" class="muted record-filesize">0 MB</p>
+      </section>
+
+      <footer class="app-footer">
+        <button id="stopRecordBtn" class="btn btn-ghost" disabled>Stop</button>
+        <button id="recordBtn" class="btn btn-primary">● Record</button>
+      </footer>
+    </main>
+
+  </div>
+
+  <!-- ======== MODALS ======== -->
+
+  <div id="completeModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div id="modalEmoji" class="modal-emoji">✅</div>
+      <h2 id="modalTitle">Done</h2>
+      <p id="modalBody" class="muted"></p>
+      <div class="modal-actions">
+        <button id="modalCloseBtn" class="btn btn-secondary">Close</button>
+        <button id="modalOpenFolderBtn" class="btn btn-primary">Open Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aboutModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="about-icon-mark">AFK</div>
+      <h2>AFK Music Downloader</h2>
+      <p class="muted about-line"><span class="about-badge">v1.3</span></p>
+      <p class="muted about-line">Created by <strong>Ronan Euro Hatumena</strong></p>
+      <p class="muted about-line">Powered by Claude (Anthropic)</p>
+      <p class="muted about-line">Released June 2026</p>
+      <p class="muted about-line">Contact: <a id="emailLink" href="#" class="accent-link">arinkaze21@gmail.com</a></p>
+      <div class="modal-actions" style="margin-top:18px">
+        <button id="donateBtn" class="btn btn-secondary full-width">💜 Support the Creator</button>
+        <button id="aboutCloseBtn" class="btn btn-primary full-width">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="supportModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-emoji">💜</div>
+      <h2>Enjoying AFK Music Downloader?</h2>
+      <p class="muted">You've made a few downloads already — if the app's been useful, consider supporting the creator.</p>
+      <div class="modal-actions">
+        <button id="supportNoBtn" class="btn btn-secondary">Nah i'm good</button>
+        <button id="supportYesBtn" class="btn btn-primary">Yess imma give sum</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="historyModal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <div class="modal-header-row">
+        <h2>Download History</h2>
+        <button id="historyCloseBtnTop" class="icon-btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
+      </div>
+      <div id="historyList" class="history-list"><p class="muted history-empty">No downloads yet.</p></div>
+      <div class="modal-actions">
+        <button id="clearHistoryBtn" class="btn btn-ghost">Clear History</button>
+        <button id="historyCloseBtn" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="helpModal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <div class="modal-header-row">
+        <h2>How to Use</h2>
+        <button id="helpCloseBtnTop" class="icon-btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
+      </div>
+      <div class="help-body">
+        <div class="help-section">
+          <h3>🎵 Download Tab</h3>
+          <ol class="help-steps">
+            <li><strong>Paste links</strong> into the text box — one per line. Works with YouTube, Instagram, TikTok, X/Twitter, SoundCloud and most other sites. Or drag a <code>.txt</code> file with links right into the box.</li>
+            <li><strong>Pick a Download Type:</strong>
+              <ul>
+                <li><em>Audio</em> — extracts the audio track only (MP3, M4A, or FLAC).</li>
+                <li><em>Video</em> — downloads the full video file (MP4, MKV, or WEBM).</li>
+                <li><em>Both</em> — downloads the audio file AND the video file at the same time so you get both separately.</li>
+              </ul>
+            </li>
+            <li><strong>Format &amp; Quality</strong> — choose your preferred audio format (MP3 = most compatible, FLAC = lossless/best quality) and bitrate, or video format and resolution.</li>
+            <li><strong>Extras</strong> — "Embed thumbnail" adds album art to the file; "Embed metadata" adds title/artist info. Both are on by default.</li>
+            <li><strong>Output Folder</strong> — click "Choose Folder" to pick where files are saved. This is remembered for next time.</li>
+            <li>Hit <strong>Download</strong>. Watch the progress bar and live log. Hit <strong>Stop</strong> anytime to cancel.</li>
+            <li>When done, a popup shows how many succeeded and how long it took. Click <strong>Open Folder</strong> to go straight to your files.</li>
+          </ol>
+        </div>
+        <div class="help-section">
+          <h3>🎙 Record System Audio Tab</h3>
+          <p class="muted">Use this when a site won't let yt-dlp download the file directly. It captures whatever audio is playing on your Mac — clean digital audio, no mic noise.</p>
+          <ol class="help-steps">
+            <li>Install <strong>BlackHole</strong> (one-time, free): <code>brew install blackhole-2ch</code></li>
+            <li>Open <strong>Audio MIDI Setup</strong> (⌘+Space → type its name → Enter).</li>
+            <li>Click <strong>+</strong> → <strong>Create Multi-Output Device</strong> → tick your speakers AND BlackHole 2ch.</li>
+            <li>Go to <strong>System Settings → Sound → Output</strong> → select the Multi-Output Device.</li>
+            <li>Back in the app, select <strong>BlackHole 2ch</strong> as the input device.</li>
+            <li>Choose a recordings folder, then hit <strong>● Record</strong>.</li>
+            <li>Play whatever you want to capture on your Mac, then hit <strong>Stop</strong>.</li>
+            <li>The recording is saved as a 24-bit WAV and optionally converted to MP3/AAC/FLAC.</li>
+            <li>When done, switch System Settings → Sound → Output back to your normal speakers.</li>
+          </ol>
+        </div>
+        <div class="help-section">
+          <h3>🕐 History</h3>
+          <p class="muted">The clock icon (top right) shows every download and recording from all past sessions. Click any entry to reveal it in Finder.</p>
+        </div>
+        <div class="help-section">
+          <h3>❓ Tips</h3>
+          <ul class="help-steps">
+            <li>If a download fails, check the log for "ERROR:" lines — they explain why (private video, age-restricted, geo-blocked, etc.).</li>
+            <li>Keep <strong>yt-dlp</strong> updated regularly: <code>brew upgrade yt-dlp</code>. Sites change their APIs often and an outdated yt-dlp is the #1 cause of failures.</li>
+            <li>FLAC downloads take longer because yt-dlp downloads the audio stream then re-encodes it losslessly with ffmpeg.</li>
+            <li>The "Both" mode runs audio first, then video — total time is roughly doubled.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="helpCloseBtn" class="btn btn-primary full-width">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="setupGuideModal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <div class="modal-header-row">
+        <h2>System Audio Setup</h2>
+        <button id="setupGuideCloseBtnTop" class="icon-btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
+      </div>
+      <div class="setup-guide-body">
+        <p class="muted">macOS has no built-in "record system audio" option. Install the free <strong>BlackHole</strong> virtual audio driver — one-time setup, ~3 minutes.</p>
+        <ol class="setup-steps">
+          <li>Install BlackHole:
+            <div class="code-row"><code>brew install blackhole-2ch</code><button id="copyBlackholeCmd" class="btn btn-ghost btn-small">Copy</button></div>
+          </li>
+          <li>Open <strong>Audio MIDI Setup</strong> (⌘+Space → type its name → Enter).</li>
+          <li>Click <strong>+</strong> bottom-left → <strong>Create Multi-Output Device</strong>.</li>
+          <li>Tick both your normal output (e.g. "MacBook Pro Speakers") and <strong>BlackHole 2ch</strong>.</li>
+          <li>Go to <strong>System Settings → Sound → Output</strong> → select <strong>Multi-Output Device</strong>.</li>
+          <li>Audio now plays normally AND routes to BlackHole at the same time.</li>
+          <li>In this app, select <strong>BlackHole 2ch</strong> as input and hit Record.</li>
+          <li>When done recording, switch Sound → Output back to your normal speakers.</li>
+        </ol>
+      </div>
+      <div class="modal-actions">
+        <button id="setupGuideCloseBtn" class="btn btn-secondary full-width">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

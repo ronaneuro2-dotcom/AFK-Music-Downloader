@@ -1,0 +1,60 @@
+{
+  "name": "afk-music-downloader",
+  "version": "1.3.0",
+  "description": "AFK Music Downloader — audio & video downloader + system audio recorder for macOS",
+  "main": "main.js",
+  "author": "Ronan Euro Hatumena <arinkaze21@gmail.com>",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dev": "electron .",
+    "start": "electron .",
+    "build": "electron-builder --mac",
+    "build:dir": "electron-builder --mac --dir"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.afk.musicdownloader",
+    "productName": "AFK Music Downloader",
+    "copyright": "Copyright © 2026 Ronan Euro Hatumena",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.js",
+      "index.html",
+      "style.css",
+      "assets/**/*"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "dmg", "arch": ["universal"] },
+        { "target": "zip", "arch": ["universal"] }
+      ],
+      "darkModeSupport": true,
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "AFK Music Downloader needs microphone access to capture system audio through BlackHole.",
+        "NSAppleMusicUsageDescription": "AFK Music Downloader uses audio capture to record system audio."
+      }
+    },
+    "dmg": {
+      "title": "AFK Music Downloader",
+      "icon": "build/icon.png"
+    }
+  }
+}
